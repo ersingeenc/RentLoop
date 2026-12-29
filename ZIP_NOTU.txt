@@ -1,0 +1,8 @@
+RentLoop fotoğraflı ilan değişiklikleri
+
+Arşivdeki klasör yollarını koruyarak dosyaları RentLoop proje köküne kopyalayın ve mevcut dosyaların üzerine yazın.
+
+Flutter bağımlılığı: mobile klasöründe PowerShell açıp çalıştırın:
+flutter pub add image_picker
+
+Backend dosyaları değişince backend'i yeniden başlatın. Yeni veritabanı migration'ı gerekmez. Ürün fotoğrafları backend/uploads/products altında saklanır; bu klasör Git'e eklenmez.

@@ -1,0 +1,21 @@
+name: mobile
+description: RentLoop — komşular arasında eşya kiralama ve paylaşım uygulaması.
+publish_to: 'none'
+version: 1.0.0+1
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.9
+  dio: ^5.11.1
+  flutter_riverpod: ^3.3.2
+  flutter_secure_storage: ^10.3.4
+  go_router: ^17.5.0
+  image_picker: ^1.2.3
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/rentloop_kit.webp
+    - assets/images/rentloop_camp_lakeside.webp
+    - assets/images/rentloop_camp_stream.webp
