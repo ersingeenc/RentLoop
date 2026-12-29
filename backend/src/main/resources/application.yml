@@ -1,0 +1,37 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: rentloop-backend
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/rentloop}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:183729}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+# Geliştirme için varsayılan değer. Gerçek/prod ortamda JWT_SECRET ortam değişkeni tanımla.
+rentloop:
+  security:
+    jwt-secret: ${JWT_SECRET:rentloop-local-development-secret-change-before-deployment-2026}
+  storage:
+    product-images-dir: ${PRODUCT_IMAGES_DIR:./uploads/products}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

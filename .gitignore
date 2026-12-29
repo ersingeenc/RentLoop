@@ -1,0 +1,23 @@
+# IDE and operating system
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Java/Maven
+backend/target/
+backend/uploads/
+*.class
+*.log
+
+# Flutter/Dart
+mobile/.dart_tool/
+mobile/.packages
+mobile/build/
+mobile/ios/Pods/
+mobile/android/.gradle/
+
+# Local secrets/config
+.env
+.env.*
+!.env.example
