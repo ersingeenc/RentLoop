@@ -82,6 +82,7 @@ class _MyProductsTabState extends ConsumerState<_MyProductsTab> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: contentPadding,
           children: [
+            const PageIntro(eyebrow: 'Eşya paylaşımı', title: 'İlanların', caption: 'Kiraya açtığın eşyaları ve durumlarını takip et.', icon: Icons.inventory_2_outlined),
             Row(
               children: [
                 Expanded(
@@ -203,6 +204,7 @@ class _ReservationListTab extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: contentPadding,
           children: [
+            PageIntro(eyebrow: 'Paylaşım döngüsü', title: isOwner ? 'Gelen talepler' : 'Kiralamalarım', caption: isOwner ? 'Eşyaların için gelen istekleri buradan yönet.' : 'Kiralamalarını ve talep durumlarını tek yerde gör.', icon: isOwner ? Icons.move_to_inbox_outlined : Icons.calendar_month_rounded),
             if (rows.isEmpty)
               EmptyView(
                 isOwner ? Icons.inbox_outlined : Icons.calendar_month_outlined,

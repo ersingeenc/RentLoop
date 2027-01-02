@@ -14,6 +14,8 @@ public record ProductDetailResponse(
         String status,
         long ownerId,
         String ownerDisplayName,
+        String ownerPhone,
+        String addressLine,
         boolean favorite,
         List<ProductImageResponse> images) {
 }

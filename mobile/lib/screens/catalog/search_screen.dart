@@ -38,6 +38,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       appBar: AppBar(title: const Text('İlan ara')),
       body: Column(
         children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(18, 14, 18, 2),
+            child: PageIntro(
+              eyebrow: 'Bir sonraki kullanımın',
+              title: 'İlan ara',
+              caption: 'İhtiyacın olan eşyayı bul, kullan, paylaşım döngüsüne kat.',
+              icon: Icons.travel_explore_rounded,
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: TextField(

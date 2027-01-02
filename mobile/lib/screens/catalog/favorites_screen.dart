@@ -42,14 +42,14 @@ class FavoritesScreen extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               children: [
-                Text(
-                  '${page.totalElements} kayıtlı ilan',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: const Color(0xFF68766F),
-                    fontWeight: FontWeight.w600,
-                  ),
+                const PageIntro(
+                  eyebrow: 'Senin seçtiklerin',
+                  title: 'Favorilerim',
+                  caption: 'Dönüp bakmak istediğin ilanlar burada.',
+                  icon: Icons.favorite_rounded,
                 ),
-                const SizedBox(height: 12),
+                Row(children: [const BrandPill('KAYDEDİLENLER', icon: Icons.bookmark_outline_rounded), const Spacer(), Text('${page.totalElements} ilan', style: const TextStyle(color: muted, fontWeight: FontWeight.w700))]),
+                const SizedBox(height: 14),
                 for (final product in page.items)
                   _FavoriteCard(product: product),
               ],
@@ -78,19 +78,22 @@ class _FavoriteCard extends ConsumerWidget {
           pathParameters: {'productId': product.id.toString()},
         ),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(10),
           child: Row(
             children: [
               ProductImageView(
                 imageUrl: product.coverImageUrl,
-                width: 78,
-                height: 78,
+                width: 104,
+                height: 108,
+                borderRadius: 17,
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const BrandPill('FAVORİ İLAN', icon: Icons.favorite_rounded),
+                    const SizedBox(height: 8),
                     Text(
                       product.title,
                       maxLines: 2,
@@ -111,13 +114,11 @@ class _FavoriteCard extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      '₺${product.dailyPrice.toStringAsFixed(2)} / gün',
-                      style: const TextStyle(
-                        color: Color(0xFF12483F),
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                      Text('₺${product.dailyPrice.toStringAsFixed(0)}', style: const TextStyle(color: forest, fontSize: 17, fontWeight: FontWeight.w900)),
+                      const SizedBox(width: 4),
+                      const Text('/ gün', style: TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w600)),
+                    ]),
                   ],
                 ),
               ),

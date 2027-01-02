@@ -65,6 +65,8 @@ class MainNav extends ConsumerWidget {
     };
     final names = sections.keys.toList();
     return NavigationBar(
+      height: 72,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       selectedIndex: names.contains(current) ? names.indexOf(current) : 0,
       destinations: sections.values.toList(),
       onDestinationSelected: (index) {
@@ -72,6 +74,68 @@ class MainNav extends ConsumerWidget {
       },
     );
   }
+}
+
+class PageIntro extends StatelessWidget {
+  const PageIntro({super.key, required this.eyebrow, required this.title, required this.caption, this.icon = Icons.explore_rounded});
+  final String eyebrow;
+  final String title;
+  final String caption;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 3, 2, 18),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(color: const Color(0xFFE2EADF), borderRadius: BorderRadius.circular(15)),
+          child: Icon(icon, color: forest, size: 23),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(eyebrow.toUpperCase(), style: const TextStyle(color: Color(0xFF768579), fontSize: 10, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 3),
+          Text(title, style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 3),
+          Text(caption, style: const TextStyle(color: muted, fontSize: 13, height: 1.35)),
+        ])),
+      ],
+    ),
+  );
+}
+
+class SectionHeading extends StatelessWidget {
+  const SectionHeading(this.title, {super.key, this.action, this.onAction});
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+    if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+  ]);
+}
+
+class BrandPill extends StatelessWidget {
+  const BrandPill(this.label, {super.key, this.icon, this.dark = false});
+  final String label;
+  final IconData? icon;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(color: dark ? forest : const Color(0xFFE9EEE7), borderRadius: BorderRadius.circular(30)),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      if (icon != null) ...[Icon(icon, size: 14, color: dark ? Colors.white : forest), const SizedBox(width: 5)],
+      Text(label, style: TextStyle(color: dark ? Colors.white : forest, fontSize: 11, fontWeight: FontWeight.w800)),
+    ]),
+  );
 }
 
 // LoadView renders a failed request. Always complete the pull-to-refresh indicator.

@@ -87,6 +87,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ),
       body: Column(
         children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(18, 12, 18, 0),
+            child: PageIntro(
+              eyebrow: 'RentLoop güncel',
+              title: 'Bildirimler',
+              caption: 'Taleplerin ve paylaşımlarınla ilgili haberler.',
+              icon: Icons.notifications_active_outlined,
+            ),
+          ),
           SwitchListTile(
             title: const Text('Yalnızca okunmamışlar'),
             value: unread,

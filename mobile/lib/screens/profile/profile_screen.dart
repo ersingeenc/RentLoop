@@ -7,6 +7,7 @@ import '../../providers/account_providers.dart';
 import '../../providers/auth_providers.dart';
 import '../../providers/session_provider.dart';
 import '../../widgets/common.dart';
+import '../../widgets/brand/rentloop_brand.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -71,13 +72,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: contentPadding,
             children: [
+              const PageIntro(
+                eyebrow: 'Kişisel alanın',
+                title: 'Profilim',
+                caption: 'Hesabını ve RentLoop tercihlerini yönet.',
+                icon: Icons.person_pin_circle_outlined,
+              ),
               Container(
+                clipBehavior: Clip.antiAlias,
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
-                  color: forest,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF254E40), Color(0xFF102D26)],
+                  ),
                   borderRadius: BorderRadius.circular(24),
+                  boxShadow: const [BoxShadow(color: Color(0x24182D23), blurRadius: 18, offset: Offset(0, 8))],
                 ),
-                child: Column(
+                child: Stack(children: [
+                  const Positioned(right: -19, bottom: -23, child: Opacity(opacity: .13, child: RentLoopMark(size: 124, onDark: true))),
+                  Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const CircleAvatar(
@@ -100,12 +115,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                     Text(
                       user.email,
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: Color(0xFFD7E4D8), fontWeight: FontWeight.w600),
                     ),
                     if ((user.phone ?? '').isNotEmpty)
                       Text(
                         user.phone!,
-                        style: const TextStyle(color: Colors.white),
+                        style: const TextStyle(color: Color(0xFFD7E4D8)),
                       ),
                     const SizedBox(height: 16),
                     Wrap(
@@ -119,7 +134,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: sage,
+                              color: Colors.white.withValues(alpha: .14),
                               borderRadius: BorderRadius.circular(18),
                             ),
                             child: Text(
@@ -131,7 +146,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   }[code] ??
                                   code,
                               style: const TextStyle(
-                                color: forest,
+                                color: Colors.white,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -139,9 +154,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ],
                     ),
                   ],
-                ),
+                )]),
               ),
               const SizedBox(height: 16),
+              const SectionHeading('Hesap ayarları'),
+              const SizedBox(height: 9),
               Card(
                 child: Column(
                   children: [
@@ -162,13 +179,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
               if (user.managesCategories || user.managesUsers) ...[
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(8, 20, 8, 6),
-                  child: Text(
-                    'Yönetim',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
+                const Padding(padding: EdgeInsets.fromLTRB(2, 20, 2, 9), child: SectionHeading('Yönetim alanı')),
                 Card(
                   child: Column(
                     children: [

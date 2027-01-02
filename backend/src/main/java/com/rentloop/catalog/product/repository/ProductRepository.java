@@ -96,8 +96,8 @@ public class ProductRepository {
     public ProductDetailResponse findActiveProduct(long productId, long currentUserId) {
         List<ProductDetailResponse> rows = jdbcTemplate.query(
                 "SELECT p.id, p.title, p.description, p.daily_price, " +
-                        "a.city, a.district, p.category_id, p.status, " +
-                        "p.owner_id, u.full_name AS owner_display_name, " +
+                        "a.city, a.district, a.address_line, p.category_id, p.status, " +
+                        "p.owner_id, u.full_name AS owner_display_name, u.phone AS owner_phone, " +
                         "EXISTS (SELECT 1 FROM favorites f " +
                         "WHERE f.product_id = p.id AND f.user_id = ?) AS is_favorite " +
                         "FROM products p " +
@@ -116,6 +116,8 @@ public class ProductRepository {
                         rs.getString("status"),
                         rs.getLong("owner_id"),
                         rs.getString("owner_display_name"),
+                        rs.getString("owner_phone"),
+                        rs.getString("address_line"),
                         rs.getBoolean("is_favorite"),
                         List.of()),
                 currentUserId, productId);
@@ -126,7 +128,8 @@ public class ProductRepository {
         return new ProductDetailResponse(
                 product.id(), product.title(), product.description(), product.dailyPrice(),
                 product.city(), product.district(), product.categoryId(), product.status(),
-                product.ownerId(), product.ownerDisplayName(), product.favorite(), images);
+                product.ownerId(), product.ownerDisplayName(), product.ownerPhone(),
+                product.addressLine(), product.favorite(), images);
     }
 
     public List<ProductImageResponse> findProductImages(long productId) {

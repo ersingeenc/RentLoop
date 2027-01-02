@@ -1,79 +1,51 @@
-# 04 — PostgreSQL veri modeli (20 tablo)
+# RentLoop Veri Modeli ve İlişkiler
 
-**Ortak kurallar:** id alanları bigint generated PK (20 tablo içinde iki rol bağlantısında bileşik PK tercih edilir); FK'ler aksi belirtilmedikçe NOT NULL, silme RESTRICT; '?' nullable; UQ benzersiz; created_at/updated_at timestamptz gereken tablolarda. SQL adları snake_case. DTO'lar camelCase. Enumlar varchar + CHECK; migration ile tanımlanır. Salt okunur geçmiş kayıtlar hizmet katmanı tarafından oluşturulur. Kullanıcı ve ilan arşivlenir, geçmişi silinmez.
+## Tasarım durumu
 
-| No | Tablo | Alanlar (tip ve kısıtlar) | İlişki/amaç |
-|---:|---|---|---|
-| 1 | users | id; email varchar(254) UQ NOT NULL (normalize); password_hash varchar(255); full_name varchar(100); phone varchar(25)?; status varchar(20) ACTIVE/INACTIVE; created_at; updated_at | Hesap; rol, ilan, rezervasyon sahibi |
-| 2 | roles | id; code varchar(30) UQ; name varchar(80); description varchar(255)? | ADMIN, MODERATOR, URUN_SAHIBI, KIRACI |
-| 3 | permissions | id; code varchar(60) UQ; description varchar(255) | Yetki kataloğu |
-| 4 | user_roles | user_id FK users; role_id FK roles; assigned_at; PK(user_id,role_id) | N:N kullanıcı-rol |
-| 5 | role_permissions | role_id FK roles; permission_id FK permissions; PK(role_id,permission_id) | N:N rol-yetki |
-| 6 | addresses | id; user_id FK users; label varchar(80); city varchar(80); district varchar(80); address_line varchar(300); active boolean; created_at; updated_at | Kullanıcı teslim noktası |
-| 7 | categories | id; name varchar(100) UQ; description varchar(255)?; active boolean; created_at; updated_at | 1:N ürün |
-| 8 | products | id; owner_id FK users; category_id FK categories; address_id FK addresses; title varchar(120); description text; daily_price numeric(12,2) CHECK >0; status varchar(20) DRAFT/ACTIVE/HIDDEN/ARCHIVED; created_at; updated_at | Tek fiziksel ekipman, adres aynı sahibin |
-| 9 | product_images | id; product_id FK products; storage_key varchar(300) UQ; mime_type varchar(30); size_bytes bigint CHECK >0 and <=5242880; sort_order int CHECK 0..4; created_at; UQ(product_id,sort_order) | 1:N fotoğraf; en fazla 5 |
-| 10 | availability_blocks | id; product_id FK products; start_date date; end_date date CHECK end_date>start_date; reason varchar(255)?; created_at | Müsait olmayan dönem |
-| 11 | favorites | id; user_id FK users; product_id FK products; created_at; UQ(user_id,product_id) | Kullanıcının favori ilanı |
-| 12 | reservations | id; product_id FK products; renter_id FK users; owner_id FK users; start_date date; end_date date CHECK end_date>start_date; daily_price_snapshot numeric(12,2)>0; total_price numeric(14,2)>0; city_snapshot varchar(80); district_snapshot varchar(80); address_snapshot varchar(300); status varchar(20); created_at; updated_at; CHECK(owner_id<>renter_id); CHECK(end_date-start_date<=30) | Ürün ile kiracı ve sahip; fiyat/adres snapshot |
-| 13 | reservation_status_history | id; reservation_id FK reservations; from_status varchar(20)?; to_status varchar(20); changed_by FK users? (sistem NULL); reason varchar(255)?; created_at | Append-only durum geçmişi |
-| 14 | handovers | id; reservation_id FK reservations; type varchar(10) PICKUP/RETURN; token_hash varchar(64) UQ; expires_at timestamptz; status varchar(20) ISSUED/REVOKED/CONSUMED; issued_by FK users; confirmed_by FK users?; confirmed_at timestamptz?; created_at | QR oluşturma/iptal/tüketme kaydı |
-| 15 | reviews | id; reservation_id FK reservations; reviewer_id FK users; target_user_id FK users; rating smallint CHECK 1..5; comment varchar(500)?; created_at; UQ(reservation_id,reviewer_id); CHECK(reviewer_id<>target_user_id) | Karşı taraf değerlendirmesi |
-| 16 | damage_reports | id; reservation_id FK reservations; reporter_id FK users; description varchar(1500); status varchar(20) OPEN/RESOLVED/REJECTED; created_at; updated_at | Hasar kaydı, taraf ilişkisi |
-| 17 | disputes | id; reservation_id FK reservations; damage_report_id FK damage_reports?; opened_by FK users; assigned_moderator_id FK users?; subject varchar(120); description varchar(1500); status varchar(20) OPEN/IN_REVIEW/RESOLVED/REJECTED; resolution varchar(1500)?; created_at; updated_at; resolved_at timestamptz? | İtiraz ve moderasyon dosyası |
-| 18 | dispute_messages | id; dispute_id FK disputes; sender_id FK users; body varchar(1000); created_at | Dosya tarafları ve moderatör mesajları |
-| 19 | notifications | id; user_id FK users; reservation_id FK reservations?; dispute_id FK disputes?; type varchar(40); title varchar(120); body varchar(500); read_at timestamptz?; created_at | Uygulama içi bildirim |
-| 20 | refresh_tokens | id; user_id FK users; token_hash varchar(64) UQ; expires_at timestamptz; revoked_at timestamptz?; created_at | Hash saklanan oturum yenileme kaydı |
+Proje geliştirme günlüğünde PostgreSQL/Flyway şeması 20 tablo olarak kaydedilmiştir. Kullanıcı da migration sonrasında tabloların pgAdmin'de göründüğünü doğrulamıştır. Bu envanter 15 tablo alt sınırını karşılar. Gerçek kolon, constraint ve indeks tanımı için `backend/src/main/resources/db/migration/V2__create_rentloop_schema.sql` tek doğruluk kaynağıdır; bu dosya mevcut çalışma paketinde olmadığı için aşağıdaki alanlar iş modelinin temel alanlarını gösterir ve SQL ile eşleştirilmelidir.
 
-## Veri bütünlüğü ve indeksler
-- FK alanlarına sorgu gereksinimine göre indeks. products(status,category_id), products(owner_id), reservations(product_id,status,start_date,end_date), reservations(renter_id,created_at), reservations(owner_id,status), notifications(user_id,read_at,created_at).
-- Kısıt: handovers üzerinde reservation_id,type için yalnız bir ISSUED kaydı ve yalnız bir CONSUMED kaydı (ayrı partial unique index); expired ISSUED yeni token öncesi REVOKED yapılır.
-- Kısıt: disputes(reservation_id) için status IN (OPEN,IN_REVIEW) partial unique index.
-- Rezervasyon ve blok çakışması ürün satırını transaction ile kilitleyerek kontrol edilir; ayrıca APPROVED/IN_USE rezervasyonlarda PostgreSQL exclusion constraint (daterange [), ürün eşitliği) migration'da değerlendirilecek; sağlayıcı btree_gist destekliyorsa ek savunma. Temel transaction koruması her durumda zorunlu.
-- İlanın sahibi sabittir, adresin sahibiyle aynı kullanıcı olmalıdır; service ve test. Snapshot sahibi/ücret/adres yalnız oluşturma anında atanır.
-- Hasar raporu rezervasyonla uyuşmalı; mesaj ve inceleme yetkisi service kontrolü. QR ve refresh token hash'leri loglanmaz.
-- Açık dosya ve rezervasyonlar nedeniyle ilişkili veriler korunur. Favori/uygunluk bloğu fiziksel silinebilir; ilan görseli kaldırma kontrollü. Diğer geçmiş tablolar append-only veya kontrollü durum güncellemesi.
-- CATEGORY ve rol seed'leri migration ile; demo veri yalnız demo profili. Öntanımlı gerçek admin parolası yok.
+## Tablolar
 
-## ER diyagramı
-```mermaid
-erDiagram
-  USERS ||--o{ USER_ROLES : has
-  ROLES ||--o{ USER_ROLES : assigned
-  ROLES ||--o{ ROLE_PERMISSIONS : contains
-  PERMISSIONS ||--o{ ROLE_PERMISSIONS : grants
-  USERS ||--o{ ADDRESSES : owns
-  USERS ||--o{ PRODUCTS : lists
-  ADDRESSES ||--o{ PRODUCTS : pickup
-  CATEGORIES ||--o{ PRODUCTS : groups
-  PRODUCTS ||--o{ PRODUCT_IMAGES : shows
-  PRODUCTS ||--o{ AVAILABILITY_BLOCKS : blocks
-  USERS ||--o{ FAVORITES : saves
-  PRODUCTS ||--o{ FAVORITES : saved
-  PRODUCTS ||--o{ RESERVATIONS : booked
-  USERS ||--o{ RESERVATIONS : renter
-  USERS ||--o{ RESERVATIONS : owner
-  RESERVATIONS ||--o{ RESERVATION_STATUS_HISTORY : logs
-  USERS o|--o{ RESERVATION_STATUS_HISTORY : changes
-  RESERVATIONS ||--o{ HANDOVERS : verifies
-  USERS ||--o{ HANDOVERS : issues
-  USERS o|--o{ HANDOVERS : confirms
-  RESERVATIONS ||--o{ REVIEWS : receives
-  USERS ||--o{ REVIEWS : reviewer
-  USERS ||--o{ REVIEWS : target
-  RESERVATIONS ||--o{ DAMAGE_REPORTS : reports
-  USERS ||--o{ DAMAGE_REPORTS : reports
-  RESERVATIONS ||--o{ DISPUTES : disputes
-  DAMAGE_REPORTS o|--o{ DISPUTES : references
-  USERS ||--o{ DISPUTES : opens
-  USERS o|--o{ DISPUTES : assigned
-  DISPUTES ||--o{ DISPUTE_MESSAGES : contains
-  USERS ||--o{ DISPUTE_MESSAGES : sends
-  USERS ||--o{ NOTIFICATIONS : receives
-  RESERVATIONS o|--o{ NOTIFICATIONS : refers
-  DISPUTES o|--o{ NOTIFICATIONS : refers
-  USERS ||--o{ REFRESH_TOKENS : sessions
-```
+| Tablo | Amaç / temel alanlar | İlişki |
+|---|---|---|
+| `users` | id, full_name, email, password_hash, phone, status | Kullanıcı; adres, ilan, kiralama, bildirim ve rollerin sahibi |
+| `roles` | id, code, name | `user_roles` ve `role_permissions` üzerinden bağlanır |
+| `permissions` | id, code, name | `role_permissions` üzerinden rollere bağlanır |
+| `user_roles` | user_id, role_id | users ↔ roles çoktan çoğa |
+| `role_permissions` | role_id, permission_id | roles ↔ permissions çoktan çoğa |
+| `refresh_tokens` | user_id, token_hash, expires_at, revoked_at | Bir kullanıcıya ait oturum yenileme kayıtları |
+| `categories` | id, name, description, active | Bir kategori birçok ürüne bağlanır |
+| `addresses` | id, user_id, label, city, district, address_line, active | Her adres bir kullanıcıya; ürünler bir teslim adresine bağlanır |
+| `products` | id, owner_id, category_id, address_id, title, daily_price, status | Sahip, kategori ve adres ilişkileri; fotoğraf ve kiralama kayıtları |
+| `product_images` | product_id, storage_key, mime_type, size_bytes, sort_order | Bir ürüne ait fotoğraflar |
+| `favorites` | user_id, product_id | Kullanıcı ↔ ürün; ikili benzersiz olmalı |
+| `availability_blocks` | product_id, start_date, end_date | Ürünün kapalı tarih aralıkları |
+| `reservations` | product_id, renter_id, owner_id, dates, price snapshot, status | Ürün ve iki tarafla ilişkilidir |
+| `reservation_status_history` | reservation_id, actor_id, from_status, to_status, changed_at | Rezervasyon durum geçmişi |
+| `handovers` | reservation_id, type, token_hash, expires_at, used_at | Teslim/iade QR doğrulama kayıtları; temel sürümde kullanılmıyor |
+| `reviews` | reservation_id, reviewer_id, reviewee_id, rating | Tamamlanan kiralamalara bağlı değerlendirme; temel sürümde kullanılmıyor |
+| `damage_reports` | reservation_id, reporter_id, description, status | Kiralama taraflarının hasar kaydı; temel sürümde kullanılmıyor |
+| `disputes` | reservation_id, damage_report_id, assigned_moderator_id, status | Uyuşmazlık takibi; temel sürümde kullanılmıyor |
+| `dispute_messages` | dispute_id, sender_id, body, created_at | Uyuşmazlık yazışmaları; temel sürümde kullanılmıyor |
+| `notifications` | recipient_id, type, title, body, read_at | Alıcı kullanıcıya bağlı uygulama içi bildirim |
 
-## CRUD
-Users: kayıt, profil okuma/güncelleme, pasifleştirme. Rol/permission: katalog okunur, admin atama/kaldırma. Adres/kategori/ilan: oluştur, listele, düzenle, kontrollü arşiv/pasifleştir. Görsel, favori ve blok: ekle, oku, sil (blok düzenleme sil+ekle). Rezervasyon: oluştur, oku, durum geçişi; silme yok. QR, geçmiş, review: oluştur, ilgili kişiye oku; review sonradan değişmez. Hasar ve uyuşmazlık: oluştur, oku, yetkili durum güncellemesi. Dosya mesajları: gönder ve listele. Bildirim: listele, okundu işaretle. Refresh: sunucu oluşturur, doğrular, döndürür ve iptal eder.
+## Temel ilişki özeti
+
+- `users 1—N addresses`, `users 1—N products` (sahip), `categories 1—N products`.
+- `products 1—N product_images`, `products 1—N availability_blocks`, `products 1—N reservations`.
+- `users N—N roles` ve `roles N—N permissions` bağlantı tabloları üzerinden kurulur.
+- `users N—N products` favori ilişkisi `favorites` ile kurulur.
+- `reservations 1—N reservation_status_history`; rezervasyonun kiracı ve ilan sahibi ayrı kullanıcı ilişkileridir.
+- Bildirim, değerlendirme ve uyuşmazlık tabloları kullanıcı/rezervasyon ilişkilerine bağlıdır.
+
+## İş kuralları
+
+- E-posta benzersiz; fiyat pozitif; favori kullanıcı-ürün çifti benzersiz olmalıdır.
+- İlan sahibinin ürün adresi kendi hesabına bağlı olmalıdır.
+- Rezervasyon tarih aralığı geçerli olmalı; toplam tutar oluşturulurken günlük ücret snapshot'ı alınmalıdır.
+- Onaylı/aktif rezervasyon çakışmaları backend transaction'ında engellenmelidir.
+- Kullanıcı/rol/ilan erişimi backend permission ve sahiplik kontrolleriyle sınırlandırılır.
+
+## Kapsam notu
+
+RentLoop'un sadeleştirilmiş çalışan akışında auth, roller, kategori, adres, ilan, fotoğraf, favori, kiralama ve bildirim kullanılır. QR teslim, değerlendirme ve uyuşmazlık tabloları ilk sürümdeki geniş tasarımın parçasıdır; uygulama akışında kullanılmıyor. Hocanın en az 15 tablo şartı için sayım yapılırken migration dosyası ve canlı PostgreSQL `information_schema` çıktısı birlikte saklanmalıdır.

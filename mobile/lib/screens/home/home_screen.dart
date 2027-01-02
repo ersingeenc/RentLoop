@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../models/product_category.dart';
-import '../../providers/app_providers.dart';
 import '../../providers/catalog_providers.dart';
 import '../../widgets/common.dart';
 import '../../providers/account_providers.dart';
@@ -17,9 +16,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(sessionProvider);
-    final health = ref.watch(backendHealthProvider);
     final categories = ref.watch(categoriesProvider);
-    final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -30,7 +27,6 @@ class HomeScreen extends ConsumerWidget {
             tooltip: 'Yenile',
             onPressed: () {
               ref.invalidate(noticesProvider);
-              ref.invalidate(backendHealthProvider);
               ref.invalidate(categoriesProvider);
             },
             icon: const Icon(Icons.refresh_rounded),
@@ -42,7 +38,6 @@ class HomeScreen extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(noticesProvider);
-            ref.invalidate(backendHealthProvider);
             ref.invalidate(categoriesProvider);
           },
           child: ListView(
@@ -66,8 +61,6 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              _BackendStatusCard(health: health),
-              const SizedBox(height: 14),
               if (user?.canList == true)
                 FilledButton.icon(
                   onPressed: () => context.pushNamed('create-product'),
@@ -158,99 +151,6 @@ class HomeScreen extends ConsumerWidget {
         ),
       ),
       bottomNavigationBar: const MainNav('home'),
-    );
-  }
-}
-
-class _BackendStatusCard extends StatelessWidget {
-  const _BackendStatusCard({required this.health});
-
-  final AsyncValue<String> health;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(
-                Icons.cloud_outlined,
-                color: colors.onPrimaryContainer,
-              ),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Backend bağlantısı',
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 5),
-                  health.when(
-                    loading: () => const _StatusLine(
-                      icon: Icons.sync_rounded,
-                      color: Color(0xFF8A6D1D),
-                      text: 'Kontrol ediliyor…',
-                    ),
-                    error: (error, stackTrace) => const _StatusLine(
-                      icon: Icons.cloud_off_outlined,
-                      color: Color(0xFFB3261E),
-                      text: 'Bağlantı kurulamadı.',
-                    ),
-                    data: (status) => _StatusLine(
-                      icon: Icons.check_circle_outline_rounded,
-                      color: const Color(0xFF1E7657),
-                      text: 'Bağlı · $status',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusLine extends StatelessWidget {
-  const _StatusLine({
-    required this.icon,
-    required this.color,
-    required this.text,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 16, color: color),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            text,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: color),
-          ),
-        ),
-      ],
     );
   }
 }
